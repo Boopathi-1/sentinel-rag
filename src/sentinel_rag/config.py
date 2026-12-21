@@ -1,5 +1,6 @@
 """Configuration for SentinelRAG."""
 
+import os
 from functools import lru_cache
 from typing import Literal
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -11,7 +12,9 @@ class Settings(BaseSettings):
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-2.5-flash"
     rag_mode: Literal["auto", "live", "mock"] = "auto"
-    database_path: str = "./data/sentinel_rag.db"
+    database_path: str = (
+        "/tmp/sentinel_rag.db" if os.environ.get("VERCEL") else "./data/sentinel_rag.db"
+    )
     chunk_size_words: int = 90
     chunk_overlap_words: int = 20
     top_k_retrieval: int = 5

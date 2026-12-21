@@ -1,5 +1,7 @@
 # SentinelRAG Banking — Hybrid BM25 + Vector RAG with Banking Security Guardrails
 
+**Live Demo:** https://sentinel-rag-bank.vercel.app
+
 An intermediate-to-advanced **Secure Banking RAG** system engineered with **Hybrid Retrieval (BM25 + Dense Vector + Reciprocal Rank Fusion + Reranking)**, **pre-retrieval RBAC across bank roles**, **direct & indirect prompt-injection sanitization**, **banking PII/PAN/account redaction**, and **output groundedness verification**.
 
 ## Architecture
