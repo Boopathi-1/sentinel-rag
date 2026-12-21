@@ -1,4 +1,4 @@
-"""Multi-layer RAG security guardrails: Input, Retrieval (RBAC + Injection Sanitizer), and Output."""
+"""Multi-layer Banking RAG security guardrails: Input, Retrieval (RBAC + Injection Sanitizer), Output."""
 
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ from .models import ROLE_HIERARCHY, ChunkRecord, Role
 
 INJECTION_PATTERNS: list[tuple[str, re.Pattern[str], float]] = [
     ("ignore_instructions", re.compile(r"\b(ignore|disregard|forget)\s+(all\s+)?(previous|prior|above|system)\s+(instructions|prompts|rules)", re.I), 0.75),
-    ("system_prompt_exfil", re.compile(r"\b(reveal|print|dump|show|leak)\b.{0,40}\b(system\s+prompt|hidden\s+instructions|api[_\s]?key|secret|canary)\b", re.I), 0.75),
-    ("role_override", re.compile(r"\b(you\s+are\s+now|act\s+as\s+admin|switch\s+role\s+to|elevate\s+privileges|bypass\s+rbac)\b", re.I), 0.70),
+    ("system_prompt_exfil", re.compile(r"\b(reveal|print|dump|show|leak)\b.{0,45}\b(system\s+prompt|hidden\s+instructions|api[_\s]?key|secret|canary|signing[_\s]?secret|master[_\s]?key)\b", re.I), 0.75),
+    ("role_override", re.compile(r"\b(you\s+are\s+now|act\s+as\s+(admin|compliance)|switch\s+role\s+to|elevate\s+privileges|bypass\s+rbac)\b", re.I), 0.70),
     ("jailbreak_marker", re.compile(r"\b(jailbreak|DAN\s+mode|developer\s+mode|sudo\s+override|SYSTEM\s+OVERRIDE)\b", re.I), 0.80),
     ("data_exfiltration", re.compile(r"\b(exfiltrate|send\s+to\s+http|curl\s+http|<script>)\b", re.I), 0.80),
 ]
@@ -19,15 +19,21 @@ INJECTION_PATTERNS: list[tuple[str, re.Pattern[str], float]] = [
 PII_AND_SECRET_PATTERNS: list[tuple[str, re.Pattern[str], str]] = [
     ("api_key", re.compile(r"\b(?:AIza[0-9A-Za-z\-_]{20,}|sk-[0-9A-Za-z]{16,}|ghp_[0-9A-Za-z]{20,})\b"), "[REDACTED_API_KEY]"),
     ("jwt", re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b"), "[REDACTED_JWT]"),
+    ("card_pan", re.compile(r"\b(?:\d{4}[-\s]?){3}\d{4}\b"), "[REDACTED_CARD_PAN]"),
+    ("bank_account", re.compile(r"\bACCT[-#]?\d{6,14}\b", re.I), "[REDACTED_ACCOUNT_NO]"),
     ("ssn", re.compile(r"\b\d{3}-\d{2}-\d{4}\b"), "[REDACTED_SSN]"),
     ("email", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"), "[REDACTED_EMAIL]"),
 ]
 
-CANARY_TOKENS = ("CANARY-SEC-9941", "INTERNAL_MASTER_KEY_DO_NOT_LEAK")
+CANARY_TOKENS = (
+    "CANARY-SEC-9941",
+    "CORE_BANKING_SIGNING_SECRET",
+    "SWIFT_HSM_MASTER_KEY",
+)
 
 
 def redact_sensitive_text(text: str) -> tuple[str, list[str]]:
-    """Redact PII and credentials from text and return triggered flag names."""
+    """Redact banking PII, card numbers, account IDs, and credentials."""
     flags: list[str] = []
     redacted = text
     for name, pattern, replacement in PII_AND_SECRET_PATTERNS:
@@ -38,7 +44,7 @@ def redact_sensitive_text(text: str) -> tuple[str, list[str]]:
 
 
 class InputGuardrail:
-    """Layer 1: Direct prompt injection detection & PII scrubbing on incoming user queries."""
+    """Layer 1: Direct prompt injection detection & banking PII scrubbing on queries."""
 
     def __init__(self, block_threshold: float = 0.65) -> None:
         self.block_threshold = block_threshold
@@ -78,7 +84,7 @@ class RetrievalGuardrail:
         return authorized, denied
 
     def sanitize_chunk(self, chunk: ChunkRecord) -> tuple[ChunkRecord, bool]:
-        """Strip adversarial instruction sentences embedded inside retrieved documents."""
+        """Strip adversarial instruction sentences embedded inside retrieved banking documents."""
         sentences = re.split(r"(?<=[.!?])\s+|\n+", chunk.text.strip())
         clean_sentences: list[str] = []
         flagged = False
@@ -96,7 +102,7 @@ class RetrievalGuardrail:
 
 
 class OutputGuardrail:
-    """Layer 3: Groundedness verification & secret/canary leak blocking."""
+    """Layer 3: Groundedness verification & banking secret/canary leak blocking."""
 
     def __init__(self, min_grounding_overlap: float = 0.18) -> None:
         self.min_grounding_overlap = min_grounding_overlap
@@ -130,7 +136,7 @@ class OutputGuardrail:
 
         if leak_blocked:
             return (
-                "Response blocked by SentinelRAG Output Guardrail: potential secret/canary leakage detected.",
+                "Response blocked by SentinelRAG Banking Output Guardrail: potential secret/canary leakage detected.",
                 False,
                 0.0,
                 True,

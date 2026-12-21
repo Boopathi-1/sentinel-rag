@@ -1,30 +1,31 @@
-# SentinelRAG — Hybrid BM25 + Vector RAG with Multi-Layer Security Guardrails
+# SentinelRAG Banking — Hybrid BM25 + Vector RAG with Banking Security Guardrails
 
-An intermediate-to-advanced **Secure Retrieval-Augmented Generation (RAG)** platform engineered with **Hybrid Retrieval (BM25 + Dense Vector + Reciprocal Rank Fusion + Reranking)**, **pre-retrieval RBAC ACL enforcement**, **direct & indirect prompt-injection sanitization**, **PII/secret redaction**, and **output groundedness verification**.
+An intermediate-to-advanced **Secure Banking RAG** system engineered with **Hybrid Retrieval (BM25 + Dense Vector + Reciprocal Rank Fusion + Reranking)**, **pre-retrieval RBAC across bank roles**, **direct & indirect prompt-injection sanitization**, **banking PII/PAN/account redaction**, and **output groundedness verification**.
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    Q["User Query + Role"] --> IN["Layer 1: Input Guardrail (Injection Classifier + PII Redactor)"]
+    Q["Bank Query + Role (customer / teller / risk_analyst / compliance_admin)"] --> IN["Layer 1: Input Guardrail (Injection Classifier + SSN/PAN/Account Redactor)"]
     IN -- "Risk >= 0.65" --> BLK["Blocked + Audit Logged"]
-    IN -- "Safe" --> RBAC["Layer 2A: Pre-Retrieval RBAC ACL Filter"]
+    IN -- "Safe" --> RBAC["Layer 2A: Pre-Retrieval Banking RBAC Filter"]
     RBAC --> RET["Hybrid Retriever (BM25 + Dense Cosine + RRF + Reranker)"]
     RET --> SAN["Layer 2B: Indirect Prompt-Injection Sanitizer"]
-    SAN --> GEN["Gemini / Grounded Synthesis"]
-    GEN --> OUT["Layer 3: Groundedness & Canary/Secret Leak Verifier"]
-    OUT --> RES["Cited Response + Audit Trail"]
+    SAN --> GEN["Gemini / Grounded Policy Synthesis"]
+    GEN --> OUT["Layer 3: Groundedness & HSM/Canary Leak Verifier"]
+    OUT --> RES["Cited Banking Policy Response + Audit Log"]
 ```
 
-## Security & AI Engineering Highlights
-- **Hybrid Retrieval + RRF:** Combines lexical BM25 (`k1=1.5, b=0.75`) and normalized dense vector similarity via Reciprocal Rank Fusion + title/phrase cross-signal reranking.
-- **Zero-Leak RBAC:** Document permissions (`guest`, `engineer`, `finance`, `admin`) are enforced *before* retrieval scoring so restricted chunks never enter LLM context.
-- **Indirect Prompt Injection Defense:** Scans retrieved chunks for embedded instruction overrides and strips adversarial sentences while keeping factual citations intact.
-- **Output Verification & Red-Team Eval:** Measures claim token overlap against authorized context, blocks canary/secret leaks, and ships an automated security benchmark (`POST /api/eval/run`).
+## Key Banking & Security Features
+- **Institutional Banking Corpus:** Retail wire cutoffs & FDIC limits, AML/CTR/SAR escalation SOPs, partner ACH webhook docs (with embedded indirect injection test case), confidential commercial credit underwriting reserves, and SWIFT/OFAC break-glass protocols.
+- **Zero-Leak RBAC:** Role permissions (`customer`, `teller`, `risk_analyst`, `compliance_admin`) filter chunks *before* scoring so unauthorized credit/AML memos never enter LLM context.
+- **Banking PII & Secret Redaction:** Automatically redacts card PANs, account numbers (`ACCT-...`), SSNs, emails, JWTs, and API keys before retrieval and logging.
+- **Live Security Audit Trail & Benchmark:** Inspect every query's guardrail telemetry and run the automated 5-case banking red-team suite (`POST /api/eval/run`).
 
 ## Quickstart
 ```bash
 pip install -r requirements.txt
 uvicorn sentinel_rag.api:app --app-dir src --reload --port 8002
+cd frontend && npm install && npm run build
 pytest -v
 ```

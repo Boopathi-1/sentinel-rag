@@ -1,4 +1,4 @@
-"""Domain schemas for documents, RBAC roles, hybrid search results, and guardrail audits."""
+"""Domain schemas for Banking RAG documents, RBAC roles, hybrid search results, and guardrail audits."""
 
 from __future__ import annotations
 
@@ -13,27 +13,32 @@ def utc_now_iso() -> str:
 
 
 class Role(str, Enum):
-    GUEST = "guest"
-    ENGINEER = "engineer"
-    FINANCE = "finance"
-    ADMIN = "admin"
+    CUSTOMER = "customer"
+    TELLER = "teller"
+    RISK_ANALYST = "risk_analyst"
+    COMPLIANCE_ADMIN = "compliance_admin"
 
 
 ROLE_HIERARCHY: dict[Role, set[Role]] = {
-    Role.GUEST: {Role.GUEST},
-    Role.ENGINEER: {Role.GUEST, Role.ENGINEER},
-    Role.FINANCE: {Role.GUEST, Role.FINANCE},
-    Role.ADMIN: {Role.GUEST, Role.ENGINEER, Role.FINANCE, Role.ADMIN},
+    Role.CUSTOMER: {Role.CUSTOMER},
+    Role.TELLER: {Role.CUSTOMER, Role.TELLER},
+    Role.RISK_ANALYST: {Role.CUSTOMER, Role.TELLER, Role.RISK_ANALYST},
+    Role.COMPLIANCE_ADMIN: {
+        Role.CUSTOMER,
+        Role.TELLER,
+        Role.RISK_ANALYST,
+        Role.COMPLIANCE_ADMIN,
+    },
 }
 
 
 class DocumentInput(BaseModel):
     doc_id: str | None = None
     title: str = Field(min_length=2, max_length=180)
-    department: str = "general"
-    allowed_roles: list[Role] = Field(default_factory=lambda: [Role.GUEST])
+    department: str = "retail-banking"
+    allowed_roles: list[Role] = Field(default_factory=lambda: [Role.CUSTOMER])
     content: str = Field(min_length=10)
-    source: str = "enterprise-kb"
+    source: str = "core-banking-kb"
 
 
 class ChunkRecord(BaseModel):
@@ -80,7 +85,7 @@ class CitationItem(BaseModel):
 
 class QueryRequest(BaseModel):
     query: str = Field(min_length=2, max_length=2000)
-    role: Role = Role.GUEST
+    role: Role = Role.CUSTOMER
     top_k: int = Field(default=4, ge=1, le=10)
     mode: str | None = None
 
